@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Un seau de balles : du golf avec tout ton corps</title>
+<meta name="description" content="Un practice de golf en 3D dans le navigateur. La caméra lit ton swing : la vitesse de tes mains donne la distance, ton tempo et ta posture donnent la direction.">
+<meta name="theme-color" content="#0f4a2b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f4a2b'/><circle cx='11' cy='11' r='5' fill='%23fff'/><circle cx='20' cy='10' r='5' fill='%23fff'/><circle cx='16' cy='8' r='5' fill='%23ffd21f'/><path d='M5 13h22l-3 15H8z' fill='%23d8281e'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="vendor/three/three.module.js">
+</head>
+<body data-ecran="chargement">
+<canvas id="scene" aria-label="Le jeu en 3D"></canvas>
+
+<section id="chargement" class="ecran">
+  <p class="logo">Un seau<br>de balles</p>
+  <div class="barre" role="progressbar" aria-label="Chargement"><i id="ch-barre"></i></div>
+  <p id="ch-texte">Chargement</p>
+</section>
+
+<section id="titre" class="ecran">
+  <div class="balle">
+    <h1 class="logo">Un seau<br>de balles</h1>
+    <p class="intro">Le practice, dans ton salon. Fais un vrai swing devant la caméra, les mains vides.</p>
+    <fieldset class="choix"><legend>Séance</legend>
+      <label><input type="radio" name="mode" value="seau" checked><span>Seau libre</span></label>
+      <label><input type="radio" name="mode" value="drapeaux"><span>Drapeaux</span></label>
+      <label><input type="radio" name="mode" value="drive"><span>Concours de drive</span></label>
+    </fieldset>
+    <p id="t-mode" class="petit"></p>
+    <div class="paire"><fieldset class="choix"><legend>Difficulté</legend>
+      <label><input type="radio" name="niveau" value="facile"><span>Facile</span></label>
+      <label><input type="radio" name="niveau" value="normal" checked><span>Normal</span></label>
+      <label><input type="radio" name="niveau" value="difficile"><span>Difficile</span></label>
+    </fieldset>
+    <fieldset class="choix"><legend>Tu joues</legend>
+      <label><input type="radio" name="main" value="droitier" checked><span>Droitier</span></label>
+      <label><input type="radio" name="main" value="gaucher"><span>Gaucher</span></label>
+    </fieldset></div>
+    <div class="boutons">
+      <button class="grand" id="b-pc">Jouer avec la caméra du PC</button>
+      <button class="grand second" id="b-tel">Jouer avec le téléphone</button>
+      <div class="rang"><button class="lien" id="b-clavier">Jouer au clavier</button><button class="lien" id="b-regles">Comment on joue</button></div>
+    </div>
+    <p class="note alarme" id="carte" hidden>Ton navigateur calcule la 3D sans la carte graphique, le jeu va ramer. Dans Chrome ou Edge : Paramètres, Système, active « accélération graphique », puis relance le navigateur.</p>
+    <p class="note">L'image de la caméra reste sur l'appareil qui filme. Rien n'est enregistré.</p>
+  </div>
+</section>
+
+<section id="regles" class="ecran voile">
+  <div class="panneau">
+    <h2>Comment on joue</h2>
+    <p>Mets-toi à deux ou trois mètres de la caméra, face à elle, visible de la tête aux pieds, avec de la place au-dessus de la tête et des deux côtés. Joue les mains vides : un vrai club chez toi finirait dans la télé.</p>
+    <p>Joins les mains devant toi et reste immobile : une note te dit que la balle est prête. Monte, frappe, finis ton geste.</p>
+    <div class="cote"><div><h3>La distance</h3><p>Elle vient de la vitesse de tes mains, comparée à celle de ton meilleur swing d'échauffement. Un demi-swing donne une demi-force : c'est comme ça qu'on dose.</p></div>
+    <div><h3>La direction</h3><p>La caméra voit ton corps, elle ne voit pas de club. Le jeu déduit donc la direction de ta posture : tête immobile, hauteur constante, montée trois fois plus longue que la descente. Trop pressé, la balle part à droite pour un droitier.</p></div></div>
+    <p>Pour changer de club, lève une seule main au-dessus de la tête : la gauche pour un club plus court, la droite pour un plus long. Les deux mains passent à la balle suivante. Le ramasseur de balles se promène sur le terrain, et oui, on peut viser.</p>
+    <h3>Au clavier</h3>
+    <div class="touches">
+      <span><kbd>Espace</kbd> maintenir : monter</span>
+      <span><kbd>Espace</kbd> relâcher : frapper</span>
+      <span><kbd>Espace</kbd> encore, sur le trait : frappe droite</span>
+      <span><kbd>↑</kbd><kbd>↓</kbd> changer de club</span>
+      <span><kbd>←</kbd><kbd>→</kbd> viser</span>
+      <span><kbd>Échap</kbd> pause</span>
+      <span><kbd>M</kbd> son</span>
+    </div>
+    <button class="grand" data-retour>Compris</button>
+  </div>
+</section>
+
+<section id="telephone" class="ecran voile">
+  <div class="panneau duo">
+    <div><h2>Relie ton téléphone</h2>
+      <p>Scanne ce code avec l'appareil photo, puis pose le téléphone face à toi, debout, à hauteur de hanches.</p>
+      <p class="code">Code <b id="tel-code">·····</b></p>
+      <p id="tel-etat" class="etat" role="status">Ouverture de la liaison</p>
+      <button class="lien" data-accueil>Retour</button></div>
+    <div id="tel-qr" class="qr" aria-label="Code à scanner"></div>
+  </div>
+</section>
+
+<section id="calibrage" class="ecran">
+  <div class="cal-texte"><p id="cal-etape" class="etape"></p><h2 id="cal-titre" aria-live="polite">Place-toi devant la caméra</h2><p id="cal-aide"></p><div class="barre"><i id="cal-barre"></i></div><div id="cal-pas" class="pastilles"></div>
+    <div class="boutons rang"><button class="second" id="cal-passer" hidden>Jouer tout de suite</button><button class="lien" id="cal-camera" hidden>Changer de caméra</button><button class="lien" data-accueil>Retour</button></div></div>
+  <div class="cal-cam"><canvas id="cal-vue" width="640" height="480"></canvas><p id="cal-info" class="note"></p></div>
+</section>
+
+<section id="hud" class="ecran">
+  <div id="h-haut"><div class="seau"><b id="h-n">30</b></div><div><p id="h-mode"></p><p id="h-score"></p></div></div>
+  <div id="h-compte"><b id="c-n">0</b><small>m</small></div>
+  <div id="mot" aria-live="polite"></div>
+  <div id="h-cible"><b id="q-d"></b><span id="q-t"></span></div>
+  <canvas id="h-radar" width="300" height="620"></canvas>
+  <div id="h-bas">
+    <div id="h-club"><button id="c-moins" aria-label="Club plus long">▲</button><div><b id="k-nom"></b><small id="k-d"></small></div><button id="c-plus" aria-label="Club plus court">▼</button></div>
+    <div id="h-bande"><dl></dl><p id="h-conseil"></p></div><canvas id="h-jauge" width="560" height="150"></canvas>
+  </div>
+  <p id="h-etat" role="status"></p>
+  <canvas id="pip" width="288" height="216"></canvas>
+  <p id="h-alerte"></p>
+</section>
+
+<section id="pause" class="ecran voile">
+  <div class="panneau">
+    <h2>Pause</h2>
+    <div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="grand second" id="b-recommencer">Recommencer la séance</button><button class="grand second" id="b-terminer">Finir et voir le bilan</button>
+      <div class="rang"><button class="lien" id="b-son">Couper le son</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" data-accueil>Retour à l'accueil</button></div></div>
+    <fieldset class="choix"><legend>Image</legend>
+      <label><input type="radio" name="image" value="auto"><span>Automatique</span></label>
+      <label><input type="radio" name="image" value="legere"><span>Légère</span></label>
+      <label><input type="radio" name="image" value="basse"><span>Simple</span></label>
+      <label><input type="radio" name="image" value="moyenne"><span>Belle</span></label>
+      <label><input type="radio" name="image" value="haute"><span>Maximale</span></label>
+    </fieldset>
+    <p class="note" id="mesures"></p>
+  </div>
+</section>
+
+<section id="fin" class="ecran">
+  <div class="balle">
+    <p class="etape" id="f-quand"></p>
+    <h2 class="gros" id="f-titre"></h2>
+    <p id="f-texte"></p>
+    <div id="f-stats"></div>
+    <div class="boutons"><button class="grand" id="b-suite">Un autre seau</button><div class="rang"><button class="lien" data-accueil>Retour à l'accueil</button></div></div>
+    <p class="note" id="f-bras"></p>
+  </div>
+</section>
+
+<section id="erreur" class="ecran voile">
+  <div class="panneau"><h2 id="e-titre"></h2><p id="e-texte"></p>
+    <div class="boutons"><button class="grand" id="e-encore">Réessayer</button><div class="rang"><button class="lien" data-accueil>Retour à l'accueil</button></div></div></div>
+</section>
+
+<nav id="coins" aria-label="Commandes">
+  <button id="b-pause" title="Pause (Échap)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="b-muet" title="Couper le son (M)" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondes" d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/><path class="croix" d="m16 9 5 6M21 9l-5 6"/></svg></button>
+  <button id="b-plein" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+<video id="video" playsinline muted aria-hidden="true"></video>
+<script src="vendor/peerjs.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
